@@ -1,4 +1,4 @@
-# uc-shared-ui
+# uc-component-ui
 
 pnpm workspace for UI packages shared by the UC Talent web apps. Published privately to the GCP Artifact
 Registry (scope `@uc`, same registry as `@uc/auth-ui` in `uc-identity`).
@@ -34,5 +34,5 @@ Never commit an `.npmrc` with credentials (it is git-ignored); the workflow writ
 
 Apps already have an `.npmrc` for scope `@uc` (`@uc:registry=<Artifact Registry URL>` + token). Then
 `pnpm add @uc/interview-calendar` and import from `@uc/interview-calendar`. Pass the app's own i18n texts via
-`labels`. Before the first publish, install locally with `pnpm add file:../uc-shared-ui/<tarball from pnpm pack>` or
+`labels`. Before the first publish, install locally with `pnpm add file:../uc-component-ui/<tarball from pnpm pack>` or
 `link:`, and do not commit that form.
