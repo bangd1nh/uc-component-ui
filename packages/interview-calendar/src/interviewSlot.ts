@@ -1,4 +1,5 @@
 import dayjs from "./dayjsTimezone"
+import { intlDate, intlDayMonth, intlTime, usesIntl } from "./localeFormat"
 
 /** UC-3503: the interview time is one start instant; the end always comes from the duration. */
 export type InterviewSlot = { startUtc: string }
@@ -89,11 +90,16 @@ export const canPlaceSlot = (
 export const formatSlotTimeRange = (
   slot: InterviewSlot,
   durationMin: number,
-  timeZone: string
+  timeZone: string,
+  locale?: string
 ): string => {
   const { start, end } = slotRange(slot, durationMin)
   const localStart = dayjs(start).tz(timeZone)
   const localEnd = dayjs(end).tz(timeZone)
+  if (usesIntl(locale)) {
+    const endDay = localStart.isSame(localEnd, "day") ? "" : `${intlDayMonth(end, timeZone, locale)} `
+    return `${intlTime(start, timeZone, locale)} – ${endDay}${intlTime(end, timeZone, locale)}`
+  }
   const sameMeridiem = localStart.format("A") === localEnd.format("A")
   const startText = localStart.format(sameMeridiem ? "h:mm" : "h:mm A")
   const endDay = localStart.isSame(localEnd, "day") ? "" : `${localEnd.format("ddd, D MMM")} `
@@ -104,21 +110,30 @@ export const formatSlotTimeRange = (
 export const formatSlotLabel = (
   slot: InterviewSlot,
   durationMin: number,
-  timeZone: string
+  timeZone: string,
+  locale?: string
 ): string => {
   const localStart = dayjs(slot.startUtc).tz(timeZone)
-  return `${localStart.format("ddd, D MMM YYYY")} · ${formatSlotTimeRange(slot, durationMin, timeZone)} (GMT${localStart.format("Z")})`
+  const dateText = usesIntl(locale)
+    ? intlDate(new Date(slot.startUtc), timeZone, locale)
+    : localStart.format("ddd, D MMM YYYY")
+  return `${dateText} · ${formatSlotTimeRange(slot, durationMin, timeZone, locale)} (GMT${localStart.format("Z")})`
 }
 
 /** `Wed, 18 Nov 2026, 10:00 AM – 11:00 AM (GMT+07:00)`: the same line the invitation email carries. */
 export const formatSlotEmailLabel = (
   slot: InterviewSlot,
   durationMin: number,
-  timeZone: string
+  timeZone: string,
+  locale?: string
 ): string => {
   const { start, end } = slotRange(slot, durationMin)
   const localStart = dayjs(start).tz(timeZone)
   const localEnd = dayjs(end).tz(timeZone)
+  if (usesIntl(locale)) {
+    const endDay = localStart.isSame(localEnd, "day") ? "" : `${intlDate(end, timeZone, locale)}, `
+    return `${intlDate(start, timeZone, locale)}, ${intlTime(start, timeZone, locale)} – ${endDay}${intlTime(end, timeZone, locale)} (GMT${localStart.format("Z")})`
+  }
   const endDay = localStart.isSame(localEnd, "day") ? "" : `${localEnd.format("ddd, D MMM YYYY")}, `
   return `${localStart.format("ddd, D MMM YYYY, h:mm A")} – ${endDay}${localEnd.format("h:mm A")} (GMT${localStart.format("Z")})`
 }

@@ -182,3 +182,30 @@ describe("slotFromGridPoint", () => {
     })
   })
 })
+
+describe("locale (vi)", () => {
+  const WED_10 = slot("2026-11-18T03:00:00.000Z")
+
+  it("keeps the English output for no locale, en and en-US", () => {
+    const english = formatSlotLabel(WED_10, 60, HCM)
+    expect(english).toBe("Wed, 18 Nov 2026 · 10:00 – 11:00 AM (GMT+07:00)")
+    expect(formatSlotLabel(WED_10, 60, HCM, "en")).toBe(english)
+    expect(formatSlotLabel(WED_10, 60, HCM, "en-US")).toBe(english)
+  })
+
+  it("formats the label, time range and email label with Intl for vi", () => {
+    expect(formatSlotLabel(WED_10, 60, HCM, "vi")).toBe(
+      "Thứ 4, 18 thg 11, 2026 · 10:00 – 11:00 (GMT+07:00)"
+    )
+    expect(formatSlotTimeRange(WED_10, 60, HCM, "vi-VN")).toBe("10:00 – 11:00")
+    expect(formatSlotEmailLabel(WED_10, 60, HCM, "vi")).toBe(
+      "Thứ 4, 18 thg 11, 2026, 10:00 – 11:00 (GMT+07:00)"
+    )
+  })
+
+  it("names the end day when a vi slot crosses midnight", () => {
+    expect(formatSlotTimeRange(slot("2026-11-18T16:30:00.000Z"), 60, HCM, "vi")).toBe(
+      "23:30 – Thứ 5, 19 thg 11 00:30"
+    )
+  })
+})

@@ -246,4 +246,19 @@ describe("WeekCalendar candidate mode", () => {
     expect(screen.getByTestId("original-slot-ghost")).toHaveTextContent("Proposed")
     expect(screen.getByText("Your new time")).toBeInTheDocument()
   })
+
+  it("renders dates and times in the given locale and keeps English otherwise", () => {
+    renderCalendar({ slot: WED_10, locale: "vi" })
+
+    expect(screen.getByText("16 thg 11 – 22 thg 11, 2026")).toBeInTheDocument()
+    expect(screen.getByText("Thứ 2 16")).toBeInTheDocument()
+    expect(screen.getByText("10:00 – 11:00")).toBeInTheDocument()
+    expect(screen.getByText("08:00")).toBeInTheDocument()
+
+    cleanup()
+    renderCalendar({ slot: WED_10 })
+    expect(screen.getByText("16 Nov – 22 Nov 2026")).toBeInTheDocument()
+    expect(screen.getByText("Mon 16")).toBeInTheDocument()
+    expect(screen.getByText("10:00 – 11:00 AM")).toBeInTheDocument()
+  })
 })

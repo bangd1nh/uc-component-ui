@@ -16,6 +16,7 @@ import {
 } from "./weekCalendarLayout"
 import dayjs from "./dayjsTimezone"
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons"
+import { intlColumnHeader, intlHour, intlWeekTitle, usesIntl } from "./localeFormat"
 import { defaultWeekCalendarLabels, type WeekCalendarLabels } from "./labels"
 import {
   type CalendarBusyBlock,
@@ -41,6 +42,8 @@ export type WeekCalendarProps = {
   /** Not passed: view only. */
   onSlotChange?: (slot: InterviewSlot | null) => void
   now?: Date
+  /** BCP 47 tag for dates and times (e.g. "vi"). Missing or "en*": English dayjs output. */
+  locale?: string
   /** Visible texts; anything not given falls back to the English defaults. */
   labels?: Partial<WeekCalendarLabels>
 }
@@ -63,6 +66,7 @@ export const WeekCalendar = ({
   onSlotChange,
   now,
   labels: labelOverrides,
+  locale,
 }: WeekCalendarProps) => {
   const labels = useMemo(
     () => ({ ...defaultWeekCalendarLabels, ...labelOverrides }),
@@ -110,7 +114,9 @@ export const WeekCalendar = ({
 
   const first = dayjs.tz(days[0], timeZone)
   const last = dayjs.tz(days[6], timeZone)
-  const weekLabel = `${first.format("D MMM")} – ${last.format("D MMM YYYY")}`
+  const weekLabel = usesIntl(locale)
+    ? intlWeekTitle(first.toDate(), last.toDate(), timeZone, locale)
+    : `${first.format("D MMM")} – ${last.format("D MMM YYYY")}`
   const todayDate = dayjs(clock).tz(timeZone).format("YYYY-MM-DD")
   const gridWidth = { minWidth: WEEK_CALENDAR_GUTTER_PX + 7 * WEEK_CALENDAR_MIN_COLUMN_PX }
 
@@ -193,7 +199,7 @@ export const WeekCalendar = ({
                     color={date === todayDate ? "primary.main" : "text.secondary"}
                     sx={{ fontWeight: 600 }}
                   >
-                    {day.format("ddd D")}
+                    {usesIntl(locale) ? intlColumnHeader(day.toDate(), timeZone, locale) : day.format("ddd D")}
                   </Typography>
                   {chips.map((event, chipIndex) => (
                     <Box
@@ -233,7 +239,11 @@ export const WeekCalendar = ({
                     color: "text.secondary",
                   }}
                 >
-                  {hour === 0 ? "" : dayjs().hour(hour).minute(0).format("h A")}
+                  {hour === 0
+                    ? ""
+                    : usesIntl(locale)
+                      ? intlHour(dayjs.utc().hour(hour).minute(0).toDate(), "UTC", locale)
+                      : dayjs().hour(hour).minute(0).format("h A")}
                 </Box>
               ))}
             </Box>
@@ -306,7 +316,8 @@ export const WeekCalendar = ({
                               : formatSlotTimeRange(
                                   { startUtc: range.start.toISOString() },
                                   (range.end.getTime() - range.start.getTime()) / 60_000,
-                                  timeZone
+                                  timeZone,
+                                  locale
                                 )
                           }
                         />
@@ -318,7 +329,7 @@ export const WeekCalendar = ({
                         {...slotClip}
                         mode={mode}
                         labels={labels}
-                        timeLabel={formatSlotTimeRange(shown, durationMin, timeZone)}
+                        timeLabel={formatSlotTimeRange(shown, durationMin, timeZone, locale)}
                         conflict={conflict}
                         moved={Boolean(originalSlot && originalSlot.startUtc !== shown.startUtc)}
                         draggable={draggable}
