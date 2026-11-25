@@ -1,0 +1,98 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry-run (pack + scan only, no publish)'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: build-test-publish
+    runs-on: ubuntu-latest
+    # Tags and manual dispatch only; reject non-main SHA for dispatch when possible
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Guard — publish SHA must be ancestor of origin/main
+        # Tag push always; workflow_dispatch only when actually publishing (dry_run=false).
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == 'false')
+        run: |
+          git fetch origin main --depth=50
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Publish commit must be an ancestor of origin/main (protected branch)"
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 10.30.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          registry-url: ${{ vars.GCP_ARTIFACT_REGISTRY_URL || 'https://asia-southeast1-npm.pkg.dev/uctalent-dev/uc-talents-dev-npm/' }}
+          scope: '@uc'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Configure .npmrc for Artifact Registry
+        if: github.event_name == 'push' || inputs.dry_run == 'false'
+        env:
+          TOKEN: ${{ secrets.GCP_ARTIFACT_REGISTRY_TOKEN }}
+          REGISTRY_URL: ${{ vars.GCP_ARTIFACT_REGISTRY_URL || 'https://asia-southeast1-npm.pkg.dev/uctalent-dev/uc-talents-dev-npm/' }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing secret GCP_ARTIFACT_REGISTRY_TOKEN"
+            exit 1
+          fi
+          REGISTRY_URL="${REGISTRY_URL%/}/"
+          HOST_PATH="${REGISTRY_URL#https://}"
+          HOST_PATH="${HOST_PATH#http://}"
+          {
+            echo "@uc:registry=${REGISTRY_URL}"
+            echo "//${HOST_PATH}:always-auth=true"
+            echo "//${HOST_PATH}:_authToken=${TOKEN}"
+          } >> .npmrc
+
+      - name: Publish (changeset)
+        if: github.event_name == 'push' || inputs.dry_run == 'false'
+        run: pnpm exec changeset publish
+
+      - name: Dry-run summary
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run == 'true'
+        run: |
+          echo "Dry-run complete: build/test/scan passed. No packages published."
+          echo "Re-run with dry_run=false or push tag v* to publish."

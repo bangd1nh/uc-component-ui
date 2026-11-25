@@ -1,0 +1,60 @@
+{
+  "name": "@uc/interview-calendar",
+  "version": "0.1.0",
+  "description": "Week calendar for scheduling interviews (HR and candidate modes) shared by the UC Talent apps",
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "publishConfig": {
+    "access": "restricted",
+    "registry": "https://asia-southeast1-npm.pkg.dev/uctalent-dev/uc-talents-dev-npm/"
+  },
+  "scripts": {
+    "build": "node scripts/clean-dist.mjs && tsc --emitDeclarationOnly && node scripts/bundle.mjs",
+    "lint": "eslint src/",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@emotion/react": "^11",
+    "@emotion/styled": "^11",
+    "@mui/material": "^5",
+    "dayjs": "^1.11",
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.13.0",
+    "@emotion/styled": "^11.13.0",
+    "@eslint/js": "^9.17.0",
+    "@mui/material": "^5.16.7",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "dayjs": "^1.11.13",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "jsdom": "^25.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^2.1.9"
+  }
+}
