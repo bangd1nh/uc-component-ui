@@ -1,4 +1,4 @@
-import createSvgIcon from "@mui/material/utils/createSvgIcon"
+import { createSvgIcon } from "@mui/material"
 
 // Same glyphs as @mui/icons-material (ChevronLeft, ChevronRight, Close), inlined so the package needs no icon peer dependency.
 export const ChevronLeftIcon = createSvgIcon(<path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z" />, "ChevronLeft")
